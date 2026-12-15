@@ -1,11 +1,11 @@
 {
   "status": "held",
-  "scenes": 7,
-  "moving_scenes": 4,
-  "footage_scenes": 0,
-  "animation_scenes": 4,
-  "cards": 2,
-  "contextual_scenes": 1,
+  "scenes": 35,
+  "moving_scenes": 29,
+  "footage_scenes": 2,
+  "animation_scenes": 27,
+  "cards": 3,
+  "contextual_scenes": 11,
   "kie_key_configured": true,
   "fal_key_configured": true,
   "local_relevance_enabled": true
