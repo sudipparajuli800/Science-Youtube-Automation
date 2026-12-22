@@ -367,5 +367,10 @@
     "date": "2026-12-22",
     "state": "failed",
     "provider": "kie"
+  },
+  "72ec1290268171651fc4401d89935dc65fbc7dfba41c9bacd189da4be390f175": {
+    "date": "2026-12-22",
+    "state": "failed",
+    "provider": "kie"
   }
 }
