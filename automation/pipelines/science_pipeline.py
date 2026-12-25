@@ -5,7 +5,7 @@ import random
 from .base_pipeline import BasePipeline
 from ..content.science_topic_generator import ScienceTopicGenerator
 from ..content.script_writer import ScriptWriter
-from ..content.public_text import plain_public_text, overlay_headline
+from ..content.public_text import plain_public_text, overlay_headline, science_video_title
 from ..media.image_fetcher import ImageFetcher
 from ..media.video_fetcher import VideoFetcher
 from ..media.tts import TTSEngine
@@ -40,40 +40,6 @@ class SciencePipeline(BasePipeline):
         self.nasa_fetcher = NASAFetcher()
         self.uploader = None # Initialized in run()
         self._video_asset_types = None
-
-    def _get_punchy_title(self, hook_phrase: str, script: str, topic: str) -> str:
-        """Generates a punchy YouTube title from the hook phrase and script's opening question."""
-        import re
-        # Find all sentences in script
-        sentences = re.split(r'(?<=[.!?])\s+', script)
-        question = ""
-        for s in sentences:
-            if '?' in s:
-                question = s.strip()
-                break
-        if not question and sentences:
-            question = sentences[0].strip()
-
-        # Clean punctuation
-        question = re.sub(r'[.!?]$', '', question).strip()
-        words = question.split()
-        
-        # We need a 4-6 word hook
-        hook_words = words[:6]
-        one_sentence_hook = " ".join(hook_words)
-
-        title_hook = str(hook_phrase).strip().title()
-        title = f"{title_hook}: {one_sentence_hook}"
-
-        # Cap at 60 characters
-        if len(title) > 60:
-            # Fall back to 4 words
-            one_sentence_hook_short = " ".join(words[:4])
-            title = f"{title_hook}: {one_sentence_hook_short}"
-            if len(title) > 60:
-                # Hard truncate
-                title = title[:57] + "..."
-        return title
 
     async def run(self, mode="shorts", is_test=False):
         print(f"--- Starting Science Pipeline [{mode}] for {self.config.get('channel_id')} ---")
@@ -203,12 +169,7 @@ class SciencePipeline(BasePipeline):
         except Exception as te:
             print(f"WARNING: Thumbnail generation failed: {te}")
 
-        # 8. Build punchy title from thumbnail hook phrase
-        hook_phrase = thumb_info.get('hook_phrase', '') if isinstance(thumb_info, dict) else ''
-        if hook_phrase:
-            yt_title = self._get_punchy_title(hook_phrase, script, topic)
-        else:
-            yt_title = f"{topic} #Shorts"
+        yt_title = science_video_title(topic, script)
         print(f"YouTube Shorts title: {yt_title}")
 
         # 9. Upload
@@ -351,14 +312,7 @@ class SciencePipeline(BasePipeline):
             
         thumb_path = thumb_gen.generate_thumbnail(thumb_info, first_asset_path=first_asset_path)
 
-        # 11. Build punchy title from thumbnail hook phrase
-        daily_hook_phrase = ''
-        if isinstance(thumb_info, dict):
-            daily_hook_phrase = thumb_info.get('hook_phrase', '')
-        if daily_hook_phrase:
-            yt_title_daily = self._get_punchy_title(daily_hook_phrase, script, topic)
-        else:
-            yt_title_daily = f"The Science of {topic}: Explained"
+        yt_title_daily = science_video_title(topic, script)
         print(f"YouTube Daily title: {yt_title_daily}")
 
         # 12. Upload (with chapters built from the actual rendered scene timings —

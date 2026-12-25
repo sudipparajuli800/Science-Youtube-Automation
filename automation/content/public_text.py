@@ -36,3 +36,19 @@ def instagram_caption(value):
     if endings and endings[-1].end() >= 1600:
         return prefix[:endings[-1].start() + 1].rstrip()
     return prefix.rsplit(' ', 1)[0].rstrip(' ,;:') + '…'
+
+
+def science_video_title(topic, narration):
+    """Use a complete opening question when it names a relevant subject."""
+    topic = " ".join(plain_public_text(topic).split()).strip('" ')
+    opening = re.split(r'(?<=[!?])\s+|(?<=\.)\s+', plain_public_text(narration), maxsplit=2)
+    terms = {term for term in re.findall(r"[^\W_]+", topic.casefold()) if len(term) >= 4}
+    for sentence in opening[:2]:
+        candidate = " ".join(sentence.split()).strip('" ')
+        words = set(re.findall(r"[^\W_]+", candidate.casefold()))
+        if candidate.endswith("?") and 12 <= len(candidate) <= 100 and terms & words:
+            return candidate
+    if len(topic) <= 100:
+        return topic or "A closer look at science"
+    prefix = topic[:100].rsplit(" ", 1)[0] if " " in topic[:100] else topic[:99]
+    return prefix.rstrip(" ,:;–—-")[:99] + "…"

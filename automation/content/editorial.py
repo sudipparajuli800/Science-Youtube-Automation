@@ -16,7 +16,11 @@ Prefer images for identifying subjects and video for an actual relevant action.
 When a molecular mechanism cannot be photographed directly, use a relevant visible
 instrument, organism, or experiment as context behind a schematic. Make image_cue
 describe that visible subject, not the full scientific claim or topic title.
-A new shot must add explanatory information, not repeat the previous label.
+In the first shot, show the named subject or observable effect immediately.
+When a relationship matters, reveal it as the narration explains it and hold the
+finished graphic long enough to read. A new shot must add explanatory information,
+not repeat the previous label. Establish spatial continuity when two shots explain
+different parts of the same mechanism.
 Text is for short labels, captions or a useful number, not a wall of narration.
 Animation data must use one of: flow, transport, comparison, bars, orbit, refraction,
 photo, cycle, layers. Use 2-4 short nodes for flow/transport; exactly two for comparison/orbit.

@@ -4,7 +4,7 @@ import unittest
 from unittest.mock import Mock, patch
 from PIL import Image
 
-from automation.content.public_text import plain_public_text, overlay_headline
+from automation.content.public_text import plain_public_text, overlay_headline, science_video_title
 from automation.media.social_cover import create_social_cover
 
 
@@ -19,6 +19,13 @@ class PublicPostTests(unittest.TestCase):
     def test_unsubstantiated_number_in_headline_falls_back_to_topic(self):
         self.assertEqual(overlay_headline('99 planets vanished', 'Distant planets', 'A planet has been discovered.'), 'Distant planets')
         self.assertEqual(overlay_headline('**Why does Earth look blue?**', 'Earth', 'Earth looks blue.'), 'Why does Earth look blue?')
+
+    def test_video_title_uses_entire_topic_question(self):
+        question = 'Why does Enceladus spray water into space?'
+        self.assertEqual(science_video_title('Enceladus water plumes', question + ' Here is the mechanism.'), question)
+
+    def test_early_generic_question_does_not_replace_topic(self):
+        self.assertEqual(science_video_title('Enceladus water plumes', 'Have you ever wondered? It has plumes.'), 'Enceladus water plumes')
 
     def test_cover_is_feed_sized_and_preserves_source_file(self):
         with tempfile.TemporaryDirectory(dir=Path.cwd()) as directory:

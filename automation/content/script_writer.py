@@ -268,7 +268,9 @@ how the mechanism works, with a detail the viewer could picture or test.
 Distinguish observations, hypotheses, analogies, and unresolved questions.
 No fabricated names, dates, quotes, discoveries, or numerical comparisons.
 No suspense filler, cosmic platitudes, imitation of creators, or engagement requests.
-Open with a specific observation that the explanation will resolve.
+Open with a specific observation or a complete question naming the subject.
+By the second sentence, give the first causal step. Use the example to make that
+step visible, and end by resolving the opening in one clear sentence.
 Return only speech text, without markup, directions, headings, or image cues.
 """
         script = self._call_with_retry(prompt)
