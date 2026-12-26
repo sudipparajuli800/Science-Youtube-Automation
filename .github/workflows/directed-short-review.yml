@@ -27,9 +27,13 @@ jobs:
           python -m pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
           python -m pip install kokoro==0.9.4 pillow==11.3.0 soundfile==0.13.1
           python -m spacy download en_core_web_sm
+      - name: Fetch credited Hubble image
+        run: |
+          mkdir -p review-media
+          curl --fail --location --retry 2 --max-time 60 'https://assets.science.nasa.gov/dynamicimage/assets/science/missions/hubble/releases/1995/08/STScI-01EVVG4A93XXMPF5E81VHPWG1T.tif?fit=clip&h=459&w=892' -o review-media/saturn-hubble.jpg
       - name: Render review copy
         run: |
-          python review_short/render.py review_short/episode.json --output review/short.mp4
+          python review_short/render.py review_short/episode.json --media review-media --output review/short.mp4
           ffmpeg -v error -xerror -i review/short.mp4 -f null -
       - uses: actions/upload-artifact@v4
         with:

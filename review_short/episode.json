@@ -1,12 +1,92 @@
 {
- "channel":"Daily Deep Space",
- "slug":"saturn-disappearing-rings",
- "language":"a","voice":"am_michael",
- "sources":["https://science.nasa.gov/missions/hubble/hubble-views-saturn-ring-plane-crossing/"],
- "scenes":[
-  {"label":"A STRANGE SIGHT","title":"Saturn’s rings disappear?","note":"Illustration · Saturn and its rings","art":"rings","line":"Wait. Where did Saturn’s rings go? Look a little closer.","pace":1.04,"pause":0.32},
-  {"label":"CHANGE THE ANGLE","title":"Wide across. Thin edge.","note":"Illustration · Ring thickness exaggerated","art":"tilt","line":"The rings are huge across, but surprisingly thin. Think of a sheet of paper seen edge on.","pace":1.09,"pause":0.27},
-  {"label":"THE EDGE-ON VIEW","title":"Earth sees a thin line","note":"The viewing angle changes as Earth and Saturn orbit.","art":"edge","line":"When Earth lines up with the plane of the rings, they can almost vanish from view.","pace":1.08,"pause":0.22},
-  {"label":"THE RINGS REAPPEAR","title":"Same rings, new angle","note":"Source · NASA Hubble ring-plane crossing","art":"return","line":"The rings were there the whole time. Change the angle, and there they are again.","pace":1.05,"pause":0.19}
- ]
+  "channel": "Daily Deep Space",
+  "slug": "saturn-disappearing-rings",
+  "language": "a",
+  "voice": "af_heart",
+  "sources": [
+    "https://science.nasa.gov/missions/hubble/hubble-views-saturn-ring-plane-crossing/",
+    "https://science.nasa.gov/asset/hubble/saturns-rings-edge-on-2/"
+  ],
+  "scenes": [
+    {
+      "label": "A STRANGE SIGHT",
+      "title": "Saturn’s rings disappear?",
+      "note": "Illustration · Saturn and its rings",
+      "art": "rings",
+      "beats": [
+        {
+          "line": "Wait.",
+          "pace": 0.97,
+          "pause": 0.52,
+          "gain": -0.3
+        },
+        {
+          "line": "Where did Saturn’s rings go?",
+          "pace": 0.98,
+          "pause": 0.33,
+          "gain": 0.3
+        }
+      ]
+    },
+    {
+      "label": "CHANGE THE ANGLE",
+      "title": "Wide across. Thin edge.",
+      "note": "Illustration · Ring thickness exaggerated",
+      "art": "tilt",
+      "beats": [
+        {
+          "line": "Think of a sheet of paper.",
+          "pace": 1.02,
+          "pause": 0.25,
+          "gain": 0
+        },
+        {
+          "line": "Turn it edge on, and the wide surface becomes a thin line.",
+          "pace": 1.06,
+          "pause": 0.23,
+          "gain": 0
+        }
+      ]
+    },
+    {
+      "label": "THE EDGE-ON VIEW",
+      "title": "Earth sees a thin line",
+      "note": "Hubble image · Phil Nicholson (Cornell University) and NASA",
+      "art": "hubble",
+      "beats": [
+        {
+          "line": "Now look at Saturn.",
+          "pace": 1.02,
+          "pause": 0.25,
+          "gain": 0
+        },
+        {
+          "line": "When Earth lines up with the rings, we see that thin edge.",
+          "pace": 1.04,
+          "pause": 0.27,
+          "gain": 0
+        }
+      ]
+    },
+    {
+      "label": "THE RINGS REAPPEAR",
+      "title": "Same rings, new angle",
+      "note": "Source · NASA Hubble ring-plane crossing",
+      "art": "return",
+      "beats": [
+        {
+          "line": "There they are.",
+          "pace": 0.96,
+          "pause": 0.26,
+          "gain": 0.5
+        },
+        {
+          "line": "The rings stayed put. Our viewing angle changed.",
+          "pace": 1.04,
+          "pause": 0.18,
+          "gain": 0
+        }
+      ]
+    }
+  ]
 }
