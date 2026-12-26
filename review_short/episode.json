@@ -1,0 +1,12 @@
+{
+ "channel":"Daily Deep Space",
+ "slug":"saturn-disappearing-rings",
+ "language":"a","voice":"am_michael",
+ "sources":["https://science.nasa.gov/missions/hubble/hubble-views-saturn-ring-plane-crossing/"],
+ "scenes":[
+  {"label":"A STRANGE SIGHT","title":"Saturn’s rings disappear?","note":"Illustration · Saturn and its rings","art":"rings","line":"Wait. Where did Saturn’s rings go? Look a little closer.","pace":1.04,"pause":0.32},
+  {"label":"CHANGE THE ANGLE","title":"Wide across. Thin edge.","note":"Illustration · Ring thickness exaggerated","art":"tilt","line":"The rings are huge across, but surprisingly thin. Think of a sheet of paper seen edge on.","pace":1.09,"pause":0.27},
+  {"label":"THE EDGE-ON VIEW","title":"Earth sees a thin line","note":"The viewing angle changes as Earth and Saturn orbit.","art":"edge","line":"When Earth lines up with the plane of the rings, they can almost vanish from view.","pace":1.08,"pause":0.22},
+  {"label":"THE RINGS REAPPEAR","title":"Same rings, new angle","note":"Source · NASA Hubble ring-plane crossing","art":"return","line":"The rings were there the whole time. Change the angle, and there they are again.","pace":1.05,"pause":0.19}
+ ]
+}

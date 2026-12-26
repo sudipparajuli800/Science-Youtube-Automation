@@ -1,0 +1,39 @@
+name: Directed Short review
+on:
+  push:
+    branches: [editorial/shorts-quality]
+    paths:
+      - 'review_short/**'
+      - '.github/workflows/directed-short-review.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install local rendering dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg espeak-ng fonts-dejavu-core
+          python -m pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install kokoro==0.9.4 pillow==11.3.0 soundfile==0.13.1
+          python -m spacy download en_core_web_sm
+      - name: Render review copy
+        run: |
+          python review_short/render.py review_short/episode.json --output review/short.mp4
+          ffmpeg -v error -xerror -i review/short.mp4 -f null -
+      - uses: actions/upload-artifact@v4
+        with:
+          name: directed-short-review
+          path: review/short.mp4
+          if-no-files-found: error
+          retention-days: 3
