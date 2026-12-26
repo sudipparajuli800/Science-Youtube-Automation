@@ -35,9 +35,11 @@ jobs:
         run: |
           python review_short/render.py review_short/episode.json --media review-media --output review/short.mp4
           ffmpeg -v error -xerror -i review/short.mp4 -f null -
+          cp review_short/episode.json review/episode.json
+          sha256sum review/short.mp4 | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: directed-short-review
-          path: review/short.mp4
+          path: review/
           if-no-files-found: error
           retention-days: 3

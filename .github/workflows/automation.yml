@@ -44,6 +44,21 @@ on:
         required: false
         default: false
         type: boolean
+      review_run_id:
+        description: 'Directed Short review run ID (optional)'
+        required: false
+        type: string
+        default: ''
+      review_sha256:
+        description: 'SHA-256 of the approved review MP4'
+        required: false
+        type: string
+        default: ''
+      publish_review:
+        description: 'Publish the approved MP4 publicly on Daily Deep Space'
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -54,6 +69,7 @@ concurrency:
 
 jobs:
   automation:
+    if: github.event_name != 'workflow_dispatch' || inputs.review_run_id == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
@@ -281,3 +297,55 @@ jobs:
           done
           
           git push origin main || echo "Push failed after retries"
+
+  approved-short:
+    if: github.event_name == 'workflow_dispatch' && inputs.review_run_id != '' && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    concurrency:
+      group: daily-deep-space-approved-short-upload
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Verify source workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REVIEW_RUN_ID: ${{ inputs.review_run_id }}
+        run: |
+          [[ "$REVIEW_RUN_ID" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$REVIEW_RUN_ID" |
+            jq -e '.conclusion == "success" and .path == ".github/workflows/directed-short-review.yml" and (.head_branch == "editorial/shorts-quality" or .head_branch == "main")'
+      - uses: actions/download-artifact@v4
+        with:
+          name: directed-short-review
+          path: approved-review
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.review_run_id }}
+      - name: Verify approved media
+        env:
+          APPROVED_SHA: ${{ inputs.review_sha256 }}
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          python -m review_short.publish_approved approved-review --sha256 "$APPROVED_SHA"
+      - name: Publish to Daily Deep Space
+        if: inputs.publish_review && !inputs.is_test
+        env:
+          APPROVED_SHA: ${{ inputs.review_sha256 }}
+          YOUTUBE_TOKEN_BASE64: ${{ secrets.YOUTUBE_TOKEN_BASE64 }}
+        run: |
+          python -m pip install google-api-python-client google-auth-oauthlib
+          python -m review_short.publish_approved approved-review --sha256 "$APPROVED_SHA" --publish | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: inputs.publish_review && !inputs.is_test
+        with:
+          name: published-short-tracking
+          path: publication.json
+          retention-days: 3
+          if-no-files-found: error
