@@ -11,20 +11,20 @@
     {
       "label": "A STRANGE SIGHT",
       "title": "Saturn’s rings disappear?",
-      "note": "Illustration · Saturn and its rings",
-      "art": "rings",
+      "note": "Edge-on view · Phil Nicholson (Cornell University) and NASA",
+      "art": "hubble",
       "beats": [
         {
           "line": "Wait.",
-          "pace": 0.97,
-          "pause": 0.52,
-          "gain": -0.3
+          "pace": 1.04,
+          "pause": 0.48,
+          "gain": -0.25
         },
         {
           "line": "Where did Saturn’s rings go?",
-          "pace": 0.98,
-          "pause": 0.33,
-          "gain": 0.3
+          "pace": 1.06,
+          "pause": 0.26,
+          "gain": 0.35
         }
       ]
     },
@@ -36,14 +36,14 @@
       "beats": [
         {
           "line": "Think of a sheet of paper.",
-          "pace": 1.02,
-          "pause": 0.25,
+          "pace": 1.04,
+          "pause": 0.19,
           "gain": 0
         },
         {
-          "line": "Turn it edge on, and the wide surface becomes a thin line.",
-          "pace": 1.06,
-          "pause": 0.23,
+          "line": "Turn it edge on. The wide surface becomes a thin line.",
+          "pace": 1.05,
+          "pause": 0.28,
           "gain": 0
         }
       ]
@@ -51,19 +51,13 @@
     {
       "label": "THE EDGE-ON VIEW",
       "title": "Earth sees a thin line",
-      "note": "Hubble image · Phil Nicholson (Cornell University) and NASA",
-      "art": "hubble",
+      "note": "Illustration · Earth is looking along the plane of the rings",
+      "art": "edge",
       "beats": [
         {
-          "line": "Now look at Saturn.",
-          "pace": 1.02,
+          "line": "That’s what we see from Earth when we line up with the rings.",
+          "pace": 1.05,
           "pause": 0.25,
-          "gain": 0
-        },
-        {
-          "line": "When Earth lines up with the rings, we see that thin edge.",
-          "pace": 1.04,
-          "pause": 0.27,
           "gain": 0
         }
       ]
@@ -75,16 +69,10 @@
       "art": "return",
       "beats": [
         {
-          "line": "There they are.",
-          "pace": 0.96,
-          "pause": 0.26,
-          "gain": 0.5
-        },
-        {
-          "line": "The rings stayed put. Our viewing angle changed.",
-          "pace": 1.04,
-          "pause": 0.18,
-          "gain": 0
+          "line": "Change the angle ... and there they are.",
+          "pace": 1.01,
+          "pause": 0.22,
+          "gain": 0.48
         }
       ]
     }
