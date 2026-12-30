@@ -34,7 +34,7 @@ def main(output, narrate=False):
         filename='directed-preview-with-silent-track.mp4'
     VideoShortsGenerator().create_shorts_from_scenes(
         manifest,str(audio),str(output/filename),offsets,
-        {'theme':'light','channel_name':'Daily Deep Space','music_volume':0},pack['title'])
+        {'theme':'light','channel_name':'Daily Deep Space','music_volume':0,'directed_audio':narrate},pack['title'])
     (output/'script.txt').write_text(script_for(pack),encoding='utf8')
     (output/'manifest.json').write_text(json.dumps(manifest,indent=2,ensure_ascii=False),encoding='utf8')
 

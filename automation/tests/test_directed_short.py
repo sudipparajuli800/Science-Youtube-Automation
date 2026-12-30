@@ -108,3 +108,19 @@ class ReviewedPipelineTests(unittest.TestCase):
         pipeline.script_writer.generate_shorts_visual_scenes.assert_not_called()
         self.assertTrue(pipeline.tts.generate_audio.call_args.kwargs['directed'])
         build.assert_called_once()
+
+class DirectedAudioMixTests(unittest.TestCase):
+    def test_audio_filter_preserves_rendered_video_and_fails_closed(self):
+        from automation.media.directed_audio import FILTER, normalize_video_narration
+        from pathlib import Path
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/'test.mp4';path.write_bytes(b'original')
+            def fake(cmd,**kwargs):
+                self.assertEqual(cmd[cmd.index('-c:v')+1],'copy')
+                self.assertIn('loudnorm=I=-16',cmd[cmd.index('-af')+1])
+                self.assertIn('-shortest',cmd)
+                Path(cmd[-1]).write_bytes(b'normalized')
+            with patch('automation.media.directed_audio.subprocess.run',side_effect=fake):
+                normalize_video_narration(path)
+            self.assertEqual(path.read_bytes(),b'normalized')

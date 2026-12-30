@@ -621,6 +621,9 @@ class VideoShortsGenerator:
                 audio_codec="aac", threads=1, preset="ultrafast", logger=None,
                 temp_audiofile=temp_audio_path, remove_temp=True
             )
+            if (branding or {}).get('directed_audio'):
+                from .directed_audio import normalize_video_narration
+                normalize_video_narration(output_path)
             print(f"[Shorts] Visual-scene video written successfully.")
             
             # Explicitly close all clips to release file locks on Windows

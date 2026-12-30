@@ -163,7 +163,7 @@ class SciencePipeline(BasePipeline):
                     audio_path=audio_path,
                     output_path=video_path,
                     word_offsets=word_offsets,
-                    branding={**self.config.get('branding', {}), "music_volume": 0},
+                    branding={**self.config.get('branding', {}), "music_volume": 0, "directed_audio": True},
                     topic=prompt_topic,
                 )
 

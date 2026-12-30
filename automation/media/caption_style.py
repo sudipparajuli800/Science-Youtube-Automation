@@ -162,10 +162,11 @@ def make_pop_caption_clip(chunk: list, chunk_dur: float, font, max_w: int = 900,
     combined = CompositeVideoClip(word_clips, size=base_size).set_duration(chunk_dur)
 
     anim_dur = min(0.15, chunk_dur * 0.4)
-    try:
-        combined = combined.fadein(anim_dur)
-    except Exception:
-        pass
+    if not light_theme:
+        try:
+            combined = combined.fadein(anim_dur)
+        except Exception:
+            pass
     rise_px = 0
     combined = combined.set_position(
         lambda t, ad=anim_dur, y=caption_y: ('center', y + int(rise_px * (1.0 - min(1.0, t / max(ad, 0.001)))))
