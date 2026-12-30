@@ -41,7 +41,7 @@ Use ai_video for 1-2 useful illustrative shots that stock cannot show, such as a
 hypothetical exoplanet environment. Describe a specific subject, action and camera
 in ai_video_prompt. These shots are labeled illustrations, never evidence or data.
 Do not invent detailed molecular structures or simulate measurements as footage.
-image_cue: 3-7 concrete search words identifying the actual subject and action.
+image_cue: 2-5 concrete stock-search words identifying the actual visible subject and action.
 Avoid cinematic, 4k, wallpaper, abstract background, and unrelated space imagery.
 """
 

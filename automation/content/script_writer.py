@@ -257,24 +257,27 @@ class ScriptWriter:
         pass
 
     def generate_science_facts(self, topic: str) -> str:
-        prompt = f"""Write an original science narration about "{topic}".
-Explain one concrete question through a causal mechanism, a concrete example,
-and a clear answer at the end. Length: 80-105 words, approximately 35-45 seconds.
-Write for a calm science educator speaking aloud. Use varied sentence lengths and
-punctuation that gives the listener time to absorb a key idea. Say units in full,
-introduce technical terms with a plain-language definition, and avoid stacked numbers.
-Put the observable effect and its immediate cause early. Make the example show
-how the mechanism works, with a detail the viewer could picture or test.
-Distinguish observations, hypotheses, analogies, and unresolved questions.
-No fabricated names, dates, quotes, discoveries, or numerical comparisons.
-No suspense filler, cosmic platitudes, imitation of creators, or engagement requests.
-Open with a specific observation that the explanation will resolve.
-Return only speech text, without markup, directions, headings, or image cues.
+        from .directed_short import valid_short
+        prompt = f"""Write an original 30-75 word science Short about "{topic}".
+Aim for 40-60 words / roughly 20-30 seconds in FOUR short lines, one visual beat per line.
+First beat: a concrete observable surprise or question, no introduction; it must be possible
+to open on a real photograph, instrument, specimen, or recorded observation.
+Second beat: a simple physical example or everyday analogy, only if it clarifies.
+Third beat: explain the actual mechanism in plain specific words; describe what changes.
+Final beat: a clear answer or satisfying reveal, not a question to solicit comments.
+Use short spoken phrases, one idea per beat, natural pause points, plain English.
+Choose one fact that can actually be shown. Never invent observations, numbers, findings,
+images or historical details. Distinguish an analogy or hypothesis from evidence.
+No generic hooks, repeated recap, cosmic filler, technical jargon without explanation,
+engagement requests or creator imitation. Return ONLY four lines of spoken narration.
 """
-        script = self._call_with_retry(prompt)
-        if is_llm_failure(script) or not script.strip():
-            raise RuntimeError("Script generation failed; refusing to narrate generic filler.")
-        return self.clean_script(script)
+        for _ in range(2):
+            script = self.clean_script(self._call_with_retry(prompt))
+            if not is_llm_failure(script) and valid_short(script):
+                return script
+            prompt += "\nPrevious answer did not fit 3-5 brief visual beats and 30-75 words. Rewrite."
+        raise RuntimeError("Directed Short script could not meet editorial brief; no upload.")
+
     def shorten_science_script(self, script, target_words):
         prompt = f"""Edit this spoken science explanation to at most {target_words} words.
 Preserve the core question, the causal explanation, and an accurate conclusion.
@@ -377,7 +380,7 @@ Return only speech text, without markup, directions, headings, or image cues.
             print(f"Keyword Gen Error: {e}")
             return [f"{extra_context} science background"] * 10
 
-    def generate_visual_scenes(self, topic: str, script: str, is_long_form: bool = False, *, repair_shots=None) -> List[Dict]:
+    def generate_visual_scenes(self, topic: str, script: str, is_long_form: bool = False, *, repair_shots=None, directed=False) -> List[Dict]:
         # Keep each director response within the provider's output budget.
         if repair_shots is None and len(script.split()) > 180:
             sentences = re.split(r'(?<=[.!?])\s+', script.strip())
@@ -406,6 +409,9 @@ Return only speech text, without markup, directions, headings, or image cues.
         narration_shots = []
         if repair_shots is not None:
             narration_shots = list(repair_shots)
+        elif directed:
+            from .directed_short import beats
+            narration_shots = beats(script)
         elif is_long_form:
             pending = []
             for sentence in re.split(r'(?<=[.!?])\s+', script.strip()):
@@ -438,8 +444,10 @@ Assign visuals to EVERY supplied scene_id exactly once, in the supplied order.
 Each scene needs scene_id and visual_type (animation, image, ai_video, kinetic_stat, data_bars).
 Do not return or rewrite narration. The program attaches the original narration.
 Use the supplied shot narration to ground every subject, diagram label, and value.
-EVERY scene, including standalone diagrams, must have image_cue: 3-7 words naming
-a visible photographable subject or experiment, not an abstract process or topic title.
+EVERY scene, including standalone diagrams, must have image_cue: 2-5 concrete
+stock-search words naming a visible photographable subject or experiment, not an abstract process or topic title.
+Prefer ordinary terms for a visible subject (e.g. bacteria culture, microscope slide),
+not an entire experimental conclusion, abstract mechanism, or chain of modifiers.
 Also provide ai_video_prompt (subject/action/camera for illustrations),
 named_entity (optional short label),
 stat_data (null or value/unit/label), bar_data (null or label/value objects).
@@ -457,6 +465,16 @@ No arbitrary statistics, decorative full-screen narration, or fabricated simulat
 thumbnail_data needs hook_phrase (up to 4 accurate words), supporting_fact,
 thumbnail_bg_query and thumbnail_subject_query. Match the actual topic.
 Narration shots JSON: {json.dumps(shot_inputs, ensure_ascii=False)}
+"""
+        if directed:
+            prompt += """
+DIRECTED SHORT: the starting image is the evidence, not an abstract title card.
+First shot must show a specific authentic observable subject (image or real footage):
+use animation only if media_context=true with a concrete matching real subject. Then
+show the mechanism or analogy with a large simple diagram, not a decorative icon.
+End on the observable payoff. Avoid AI-video requests in this format; use real media
+or authored diagrams. Return scene_title (2-8 words drawn from that scene's narration)
+for a maker-readable heading that explains this shot, not the episode title repeated.
 """
         if repair_shots is not None:
             prompt += """
@@ -515,7 +533,25 @@ that shot held for review. Preserve every supplied scene_id and word ownership.
                     raise ValueError("Legacy scene narration differs from the supplied script")
                 if isinstance(data, dict) and isinstance(data.get('thumbnail_data'), dict):
                     self.last_thumbnail_data.update(data['thumbnail_data'])
+                if directed:
+                    from .directed_short import shot_heading
+                    for index, scene in enumerate(plan):
+                        scene['scene_title'] = shot_heading(scene.get('scene_title'), scene['narration'], topic)
+                        scene['scene_label'] = ('OBSERVATION' if index == 0 else
+                                                'THE ANSWER' if index == len(plan)-1 else 'THE EXPLANATION')
+                        if scene.get('visual_type') == 'ai_video':
+                            scene['visual_type'] = 'image'
+                            scene['ai_video_prompt'] = None
+                        if index == 0:
+                            if scene.get('visual_type') != 'animation':
+                                scene['visual_type'] = 'image'
+                            else:
+                                scene['media_context'] = True
                 prepared = prepare_scenes(plan, script, topic)
+                if directed:
+                    # Preserve the editor's exact beat boundaries.
+                    if [scene['narration'] for scene in prepared] != narration_shots:
+                        raise ValueError("Directed shot boundaries changed")
                 animations = sum(scene.get('visual_type') == 'animation' for scene in prepared)
                 print(f"[Director] Prepared {len(prepared)} shots with {animations} validated animations.")
                 return prepared
@@ -550,7 +586,7 @@ that shot held for review. Preserve every supplied scene_id and word ownership.
         return repaired
 
     def generate_shorts_visual_scenes(self, topic: str, script: str) -> List[Dict]:
-        return self.generate_visual_scenes(topic, script)
+        return self.generate_visual_scenes(topic, script, directed=True)
 
     def generate_thumbnail_info(self, topic: str, script: str) -> Dict[str, str]:
         """Generates catchy thumbnail metadata, leveraging cached last_thumbnail_data from generate_visual_scenes."""

@@ -96,59 +96,62 @@ class SciencePipeline(BasePipeline):
         print(f"--- Science Pipeline [{mode}] Completed ---")
 
     async def _run_shorts(self, topic: str, is_test: bool):
-        # 2. Generate Script
-        categories = ["General", "Did You Know?", "What If?"]
-        category = random.choice(categories)
-        print(f"Selected Category: {category}")
-        
+        # Keep the topic factual; random "What If?" framing distorts grounded questions.
         prompt_topic = topic
-        if category == "Did You Know?":
-            prompt_topic = f"Did you know {topic}?"
-        elif category == "What If?":
-            prompt_topic = f"What if {topic}?"
-            
-        script = self.script_writer.generate_science_facts(prompt_topic)
-        print(f"Short Script generated ({category}).")
+        from ..media.reviewed_short import load_episode, script_for
+        reviewed = load_episode(topic)
+        script = script_for(reviewed) if reviewed else self.script_writer.generate_science_facts(prompt_topic)
+        print("Directed Short script generated.")
 
         # Measure speech before downloading assets or rendering animation.
         from ..media.hume_tts import get_audio_duration
-        male_voice = self.config.get('tts_voice', {}).get('male', "en-US-AndrewMultilingualNeural")
+        short_voice = self.config.get('tts_voice', {}).get('female', "en-US-JennyNeural")
         audio_path = "automation/storage/science_shorts_temp.mp3"
         for attempt in range(3):
             if len(script.split()) > 110:
-                script = self.script_writer.shorten_science_script(script, 90)
-            result_path, word_offsets = await self.tts.generate_audio(script, audio_path, voice=male_voice)
+                script = self.script_writer.shorten_science_script(script, 70)
+            result_path, word_offsets = await self.tts.generate_audio(script, audio_path, voice=short_voice, directed=True)
             if not result_path:
                 raise RuntimeError("Narration failed. Check the Kokoro and Edge TTS logs.")
             duration = get_audio_duration(result_path)
             if 0 < duration <= 58:
                 break
-            if duration <= 0 or attempt == 2:
+            if duration <= 0 or attempt == 2 or reviewed:
                 raise RuntimeError("Short narration could not fit 58 seconds after bounded rewrites.")
-            target = max(35, min(90, int(len(script.split()) * 48 / duration)))
+            target = max(30, min(65, int(len(script.split()) * 32 / duration)))
             script = self.script_writer.shorten_science_script(script, target)
 
         # 3. Generate Visual Scene Manifest for Shorts
         print("Generating Shorts visual scene manifest...")
-        visual_scenes = self.script_writer.generate_shorts_visual_scenes(prompt_topic, script)
+        visual_scenes = reviewed["scenes"] if reviewed else self.script_writer.generate_shorts_visual_scenes(prompt_topic, script)
         if not isinstance(visual_scenes, list):
             visual_scenes = []
         print(f"Visual scenes: {len(visual_scenes)} scenes generated.")
 
         # 4. Fetch All Assets via Orchestrator (Portrait Mode)
         asset_manifest = None
-        if visual_scenes:
+        if reviewed:
+            from ..media.reviewed_short import build_manifest
+            asset_manifest = build_manifest(reviewed, "automation/storage/temp_videos/reviewed_science")
+            self._video_asset_types = [s.get("asset_type") for s in asset_manifest["scenes"]]
+            check_visual_quality(asset_manifest, is_test=is_test)
+        elif visual_scenes:
             from ..media.asset_orchestrator import AssetOrchestrator
             orchestrator = AssetOrchestrator(hf_token=os.getenv("HF_TOKEN", ""))
-            asset_manifest = orchestrator.fetch_all(visual_scenes, prompt_topic, aspect_ratio="9:16")
+            light = self.config.get('branding', {}).get('theme') == 'light'
+            asset_manifest = orchestrator.fetch_all(visual_scenes, prompt_topic, aspect_ratio="9:16",
+                                                   preserve_source=light)
+            asset_manifest = orchestrator.repair_missing_visuals(
+                asset_manifest, self.script_writer.repair_missing_visuals)
+            if any(s.get("scene_label") == "OBSERVATION" for s in visual_scenes):
+                asset_manifest["directed_short"] = True
             self._video_asset_types = [s.get("asset_type") for s in asset_manifest["scenes"]]
             check_visual_quality(asset_manifest, is_test=is_test)
             print(f"Asset manifest ready: job_id={asset_manifest.get('job_id')}, "
                   f"{len(asset_manifest.get('scenes', []))} scenes.")
         else:
-            print("WARNING: No visual scenes generated. Cannot proceed with premium Shorts render.")
-            # Fallback legacy path
-            media_paths = await self._fetch_media(prompt_topic, script)
+            from ..media.visual_quality import VisualQualityHold
+            raise VisualQualityHold("No directed visual plan; refusing unrelated legacy fallback.")
 
         # 6. Create Video
         video_path = "automation/storage/science_shorts_final.mp4"
@@ -160,18 +163,8 @@ class SciencePipeline(BasePipeline):
                     audio_path=audio_path,
                     output_path=video_path,
                     word_offsets=word_offsets,
-                    branding=self.config.get('branding'),
+                    branding={**self.config.get('branding', {}), "music_volume": 0, "directed_audio": True},
                     topic=prompt_topic,
-                )
-            else:
-                print(f"DEBUG: Rendering Shorts via legacy path with {len(media_paths)} media items.")
-                self.vgen.create_shorts(
-                    script,
-                    audio_path,
-                    video_path,
-                    word_offsets=word_offsets,
-                    media_paths=media_paths,
-                    branding=self.config.get('branding'),
                 )
 
             if os.path.exists(video_path):
@@ -192,7 +185,8 @@ class SciencePipeline(BasePipeline):
             from ..media.thumbnail_generator import ThumbnailGenerator
             thumb_gen = ThumbnailGenerator(size=(1080, 1920))
             # generate_thumbnail_info reads self.last_thumbnail_data cached by generate_shorts_visual_scenes
-            thumb_info = self.script_writer.generate_thumbnail_info(prompt_topic, script)
+            thumb_info = (dict(reviewed.get("thumbnail") or {"hook_phrase":reviewed["title"]})
+                          if reviewed else self.script_writer.generate_thumbnail_info(prompt_topic, script))
             
             first_asset_path = None
             if asset_manifest and asset_manifest.get('scenes'):
@@ -205,14 +199,30 @@ class SciencePipeline(BasePipeline):
 
         # 8. Build punchy title from thumbnail hook phrase
         hook_phrase = thumb_info.get('hook_phrase', '') if isinstance(thumb_info, dict) else ''
-        if hook_phrase:
+        if reviewed:
+            yt_title = reviewed["title"]
+        elif hook_phrase:
             yt_title = self._get_punchy_title(hook_phrase, script, topic)
         else:
             yt_title = f"{topic} #Shorts"
         print(f"YouTube Shorts title: {yt_title}")
 
         # 9. Upload
-        video_id = await self._upload(video_path, yt_title, script, topic, is_test=is_test)
+        publication_text = script
+        if reviewed:
+            from ..media.reviewed_short import publication_notes
+            publication_text += "\n\n" + publication_notes(reviewed)
+        elif asset_manifest:
+            credits = []
+            for scene in asset_manifest["scenes"]:
+                for source in (scene.get("source"), scene.get("context_source")):
+                    if source and all(source.get(key) for key in ("creator","url","license")):
+                        credit = f"Visual: {source['creator']} · {source['url']} · {source['license']}"
+                        if credit not in credits:
+                            credits.append(credit)
+            if credits:
+                publication_text += "\n\n" + "\n".join(credits)
+        video_id = await self._upload(video_path, yt_title, publication_text, topic, is_test=is_test)
 
         # Meta Upload
         if not is_test:
@@ -220,7 +230,7 @@ class SciencePipeline(BasePipeline):
             try:
                 from ..meta.uploader import MetaUploader
                 meta_uploader = MetaUploader()
-                meta_uploader.upload_video(video_path, yt_title, script, tags=["shorts"])
+                meta_uploader.upload_video(video_path, yt_title, publication_text, tags=["shorts"])
             except Exception as me:
                 print(f"WARNING: Meta Reel cross-posting failed: {me}")
 
@@ -552,6 +562,7 @@ class SciencePipeline(BasePipeline):
         video_id = self.uploader.upload_video(video_path, title, description, tags)
         if not video_id:
             raise RuntimeError("YouTube upload returned no video ID. Publication did not succeed.")
+        self.topic_gen.mark_published(topic)
         video_url = f"https://www.youtube.com/watch?v={video_id}"
         print(f"Published YouTube video: {video_url}")
         summary = os.getenv("GITHUB_STEP_SUMMARY")

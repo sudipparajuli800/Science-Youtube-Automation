@@ -44,6 +44,8 @@ topics:
 tone: "Calm, educational"
 hashtags: "#DailyDeepSpace #BeyondEarth #SpaceFacts #ScienceShorts #Universe #Cosmos"
 branding:
+  theme: "light"  # Editorial light theme for production Shorts
+  channel_name: "Daily Deep Space"
   accent_color: "#00FFFF" # Soft Cyan
   bg_color: [11, 28, 45] # Dark Blue (#0B1C2D)
   music_volume: 0.025      # Target -25 to -30 LUFS

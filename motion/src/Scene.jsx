@@ -176,24 +176,37 @@ function Refraction({f,frames,w,h}) {
   </>;
 }
 
-export function Scene({spec,frames,font,boldFont,image,cues=[],overlay=false,centered=false}) {
+export function Scene({spec,frames,font,boldFont,image,cues=[],overlay=false,centered=false,theme="dark"}) {
   const f=useCurrentFrame(), {width,height,fps}=useVideoConfig();
+  const light=theme==='light' && !overlay;
   const compact=width/height<1.4 && height/width<1.4;
   const portrait=height>width || compact, w=portrait?1000:1600,h=portrait?760:650;
   const common={spec,f,fps,frames,w,h,portrait,cues,centered};
   const photo=spec.template==='photo' && image;
-  return <AbsoluteFill style={{background:overlay?'#000000':'#101c28',fontFamily:'Barlow',color:ink,overflow:'hidden'}}>
+  return <AbsoluteFill style={{background:overlay?'#000000':light?'#f1f7fa':'#101c28',fontFamily:'Barlow',color:light?'#102b3e':ink,overflow:'hidden'}}>
     <style>{`@font-face{font-family:Barlow;src:url(data:font/ttf;base64,${font})}@font-face{font-family:Barlow;src:url(data:font/ttf;base64,${boldFont});font-weight:700}`}</style>
+    {light && <style>{`
+      svg [fill="#edf3f0"], svg [fill="#ffffff"], svg [fill="white"]{fill:#102b3e}
+      svg [fill="#91a8b4"]{fill:#526f81}
+      svg [fill="#8edae0"]{fill:#205c76} svg [stroke="#8edae0"]{stroke:#205c76}
+      svg [fill="#d8bd83"]{fill:#9a6627} svg [stroke="#d8bd83"]{stroke:#9a6627}
+      svg [fill="#b9d99e"]{fill:#39764d} svg [stroke="#b9d99e"]{stroke:#39764d}
+      svg [fill="#aebce4"]{fill:#526b9e} svg [stroke="#aebce4"]{stroke:#526b9e}
+      svg [fill="#d9a9a0"]{fill:#a45a4b} svg [stroke="#d9a9a0"]{stroke:#a45a4b}
+      svg [fill="#192f3c"], svg [fill="#1c3341"]{fill:#dceaf2}
+      svg [fill="#193f51"]{fill:#c8e0ec} svg [stroke="#365568"]{stroke:#8aa9ba}
+      svg [stroke="#91a8b4"]{stroke:#526f81}
+    `}</style>}
     {overlay && <style>{`svg [fill="#192f3c"]{fill:none;stroke:none}svg text{paint-order:stroke;stroke:#000;stroke-width:2px;stroke-linejoin:round}svg{filter:drop-shadow(0 2px 3px #000)}`}</style>}
-    {!overlay && <div style={{position:'absolute',top:compact?'3%':'6.5%',left:'8%',fontSize:compact?22:portrait?28:25,letterSpacing:4,color:teal}}>SCIENCE / EXPLAINED</div>}
+    {!overlay && <div style={{position:'absolute',top:compact?'3%':'6.5%',left:'8%',fontSize:compact?22:portrait?28:25,letterSpacing:4,color:light?'#205c76':teal}}>SCIENCE / EXPLAINED</div>}
     <div style={{position:'absolute',top:'10%',left:'8%',width:'84%',textAlign:centered?'center':'left',fontWeight:700,fontSize:compact?54:portrait?72:64,lineHeight:1.08,textShadow:overlay?'0 2px 6px #000':undefined,transform:`translateY(${interpolate(f,[0,16],[12,0],clamp)}px)`,opacity:interpolate(f,[0,12],[0,1],clamp)}}>{spec.title}</div>
     {photo?<>
       <Img src={image} style={{position:'absolute',inset:0,width:'100%',height:'100%',objectFit:'cover',transform:`scale(${1+.035*Math.min(1,f/Math.max(1,frames*.7))})`}}/>
-      <AbsoluteFill style={{background:'linear-gradient(rgba(8,20,29,.65),transparent 34%,rgba(8,20,29,.82))'}}/>
+      <AbsoluteFill style={{background:light?'linear-gradient(rgba(241,247,250,.97),rgba(241,247,250,.1) 38%,rgba(241,247,250,.95))':'linear-gradient(rgba(8,20,29,.65),transparent 34%,rgba(8,20,29,.82))'}}/>
       <div style={{position:'absolute',top:'10%',left:'8%',width:'84%',fontSize:portrait?72:64,fontWeight:700,lineHeight:1.08,textAlign:centered?'center':'left'}}>{spec.title}</div>
       <div style={{position:'absolute',left:'8%',bottom:'25%',width:'84%',display:'flex',gap:30,flexWrap:'wrap'}}>
         {spec.nodes.map((node,i)=>{const beat=beatState(f,i,cues,frames,spec.nodes.length,spec.treatment || 'assemble');
-          return <div key={i} style={{fontSize:portrait?40:36,fontWeight:700,opacity:beat.opacity,transform:`translateY(${beat.shift}px) rotate(${beat.rotation}deg)`,borderBottom:`3px solid ${palette[i]}`,paddingBottom:10,textShadow:'0 2px 5px #000'}}>{node.label}</div>;
+          return <div key={i} style={{fontSize:portrait?40:36,fontWeight:700,opacity:beat.opacity,transform:`translateY(${beat.shift}px) rotate(${beat.rotation}deg)`,borderBottom:`3px solid ${palette[i]}`,paddingBottom:10,textShadow:light?'0 1px 3px #fff':'0 2px 5px #000'}}>{node.label}</div>;
         })}
       </div>
     </>:<svg viewBox={`0 0 ${w} ${h}`} style={{position:'absolute',left:'4%',width:'92%',top:portrait?'22%':'24%',height:overlay?'56%':portrait?'49%':'52%',overflow:'visible'}}>

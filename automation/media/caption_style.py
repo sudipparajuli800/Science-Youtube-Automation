@@ -62,7 +62,7 @@ def build_pop_chunks(word_offsets: list, max_words: int = 5) -> list:
     return chunks
 
 
-def render_caption_pill(words_display: list, highlight_mask: list, font, max_w: int = 900) -> Image.Image:
+def render_caption_pill(words_display: list, highlight_mask: list, font, max_w: int = 900, light_theme: bool = False) -> Image.Image:
     """Render a transparent caption with a fine outline and a timed accent."""
     STROKE, SHADOW = 2, 2
     HP, VP = 26, 18        # text padding inside the pill
@@ -99,22 +99,30 @@ def render_caption_pill(words_display: list, highlight_mask: list, font, max_w: 
     img = Image.new('RGBA', (img_w, img_h), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
 
+    if light_theme:
+        d.rounded_rectangle((MARGIN, MARGIN, img_w-MARGIN-1, img_h-MARGIN-1),
+                            radius=20, fill='#f1f7fa', outline='#dceaf2', width=2)
+
     y = MARGIN + VP
     for line_idx, line in enumerate(lines):
         line_w = line_widths[line_idx]
         x = MARGIN + (pill_w - line_w) // 2
         for idx, wrd, ww, _ in line:
-            color = HIGHLIGHT_COLOR if highlight_mask[idx] else NORMAL_COLOR
-            d.text((x + SHADOW, y + SHADOW), wrd, font=font, fill=(0, 0, 0, 150))
-            d.text((x, y), wrd, font=font, fill=color,
-                   stroke_width=STROKE, stroke_fill=(0, 0, 0, 220))
+            if light_theme:
+                color = '#205c76' if highlight_mask[idx] else '#102b3e'
+                d.text((x, y), wrd, font=font, fill=color)
+            else:
+                color = HIGHLIGHT_COLOR if highlight_mask[idx] else NORMAL_COLOR
+                d.text((x + SHADOW, y + SHADOW), wrd, font=font, fill=(0, 0, 0, 150))
+                d.text((x, y), wrd, font=font, fill=color,
+                       stroke_width=STROKE, stroke_fill=(0, 0, 0, 220))
             x += ww + sp_w
         y += max_h + line_gap
 
     return img
 
 
-def make_pop_caption_clip(chunk: list, chunk_dur: float, font, max_w: int = 900, caption_y: int = 0):
+def make_pop_caption_clip(chunk: list, chunk_dur: float, font, max_w: int = 900, caption_y: int = 0, light_theme: bool = False):
     """Builds a fully positioned, ready-to-append clip for one caption chunk (already
     `.set_start()`'d from the chunk's absolute timing), with a quick rise + fade pop-in.
 
@@ -144,7 +152,7 @@ def make_pop_caption_clip(chunk: list, chunk_dur: float, font, max_w: int = 900,
     base_size = None
     for i in range(n):
         hi_mask = [j == i for j in range(n)]
-        pil_img = render_caption_pill(words_display, hi_mask, font, max_w=max_w)
+        pil_img = render_caption_pill(words_display, hi_mask, font, max_w=max_w, light_theme=light_theme)
         base_size = base_size or pil_img.size
         word_dur = (local_starts[i + 1] if i + 1 < n else chunk_dur) - local_starts[i]
         word_clips.append(
@@ -154,10 +162,11 @@ def make_pop_caption_clip(chunk: list, chunk_dur: float, font, max_w: int = 900,
     combined = CompositeVideoClip(word_clips, size=base_size).set_duration(chunk_dur)
 
     anim_dur = min(0.15, chunk_dur * 0.4)
-    try:
-        combined = combined.fadein(anim_dur)
-    except Exception:
-        pass
+    if not light_theme:
+        try:
+            combined = combined.fadein(anim_dur)
+        except Exception:
+            pass
     rise_px = 0
     combined = combined.set_position(
         lambda t, ad=anim_dur, y=caption_y: ('center', y + int(rise_px * (1.0 - min(1.0, t / max(ad, 0.001)))))

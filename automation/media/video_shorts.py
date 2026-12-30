@@ -406,6 +406,7 @@ class VideoShortsGenerator:
 
             # ── 2. Initialize Portrait Renderer ───────────────────────────
             renderer = SceneRenderer(mode='portrait')
+            light_theme = (branding or {}).get('theme') == 'light'
             scene_clips = []
 
             # ── 3. Render Scenes ───────────────────────────
@@ -419,6 +420,8 @@ class VideoShortsGenerator:
 
                 # Fallback background
                 if scene_type != "animation" and (not asset_path or not os.path.exists(asset_path)):
+                    if light_theme:
+                        raise ValueError(f"Missing verified asset for scene {i+1}")
                     from PIL import Image as PilImage
                     fb = PilImage.new("RGB", (1080, 1920), (10, 18, 30))
                     asset_path = f"automation/storage/shorts_fallback_bg_{i}.jpg"
@@ -428,7 +431,20 @@ class VideoShortsGenerator:
                     if scene_type == 'animation':
                         from .layered_visuals import render_explainer
                         clip = render_explainer(scene, dur, (1080, 1920),
-                                                word_offsets, timing['start'])
+                                                word_offsets, timing['start'],
+                                                theme='light' if light_theme else 'dark')
+                        if light_theme and scene.get('context_path'):
+                            from .light_shorts import render_light_visual
+                            clip = render_light_visual(scene, dur, topic, content=clip)
+                    elif light_theme and scene_type == "explainer_card":
+                        clip = ImageClip(asset_path).set_duration(dur)
+                    elif light_theme:
+                        if scene_type == 'reviewed_animation':
+                            from .reviewed_short import valid_reviewed_animation
+                            if not valid_reviewed_animation(scene, asset_manifest.get('topic','')):
+                                raise ValueError('Unverified authored animation')
+                        from .light_shorts import render_light_visual
+                        clip = render_light_visual({**scene, 'asset_path': asset_path}, dur, topic)
                     elif scene_type == "typewriter_text":
                         clip = renderer.render_typewriter(
                             asset_path, narration, dur, 
@@ -518,14 +534,15 @@ class VideoShortsGenerator:
                             if timing["start"] <= cs <= timing["end"]:
                                 active_type = scenes[s_idx].get("visual_type", "image")
                                 break
-                        if active_type in ("hook_question", "typewriter_text", "kinetic_stat", "explainer_card"):
+                        if active_type == "explainer_card" or (not light_theme and active_type in ("hook_question", "typewriter_text", "kinetic_stat")):
                             continue
                         if i < len(pop_chunks) - 1 and pop_chunks[i + 1]:
                             cd = max(pop_chunks[i + 1][0]['start'] - cs, 0.1)
                         else:
                             cd = max(chunk[-1]['start'] + chunk[-1]['duration'] - cs, 0.35)
                         try:
-                            pop_clip = make_pop_caption_clip(chunk, cd, pop_font, max_w=900, caption_y=caption_y)
+                            pop_clip = make_pop_caption_clip(chunk, cd, pop_font, max_w=840 if light_theme else 900,
+                                                             caption_y=caption_y, light_theme=light_theme)
                             clips.append(pop_clip)
                         except Exception as cap_e:
                             print(f"Caption chunk error: {cap_e}")
@@ -561,7 +578,7 @@ class VideoShortsGenerator:
                         except Exception as s_err:
                             print(f"[Shorts] SFX error: {s_err}")
                             
-            if music_files:
+            if music_files and music_vol > 0:
                 try:
                     import random as _rand
                     bg_music = AudioFileClip(_rand.choice(music_files)).volumex(music_vol)
@@ -604,6 +621,9 @@ class VideoShortsGenerator:
                 audio_codec="aac", threads=1, preset="ultrafast", logger=None,
                 temp_audiofile=temp_audio_path, remove_temp=True
             )
+            if (branding or {}).get('directed_audio'):
+                from .directed_audio import normalize_video_narration
+                normalize_video_narration(output_path)
             print(f"[Shorts] Visual-scene video written successfully.")
             
             # Explicitly close all clips to release file locks on Windows

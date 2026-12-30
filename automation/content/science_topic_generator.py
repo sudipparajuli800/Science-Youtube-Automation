@@ -127,6 +127,12 @@ class ScienceTopicGenerator:
                 break
             print(f"[ScienceTopicGenerator] Duplicate sub-topic '{candidate}' detected, retrying...")
 
-        self.history.append(sub_topic)
-        self._save_history()
+        if not sub_topic or self._normalize(sub_topic) in seen_normalized:
+            raise RuntimeError("Science topic generation returned no unused topic after two attempts.")
         return sub_topic
+
+    def mark_published(self, topic: str):
+        """Record a topic only after YouTube confirms a real upload ID."""
+        if self._normalize(topic) not in {self._normalize(h) for h in self.history}:
+            self.history.append(topic)
+            self._save_history()
