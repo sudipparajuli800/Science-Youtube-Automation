@@ -1,0 +1,43 @@
+name: Directed science Shorts review (no publishing)
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Setup media and tests
+        run: |
+          bash .github/scripts/install-system.sh ffmpeg espeak-ng fonts-dejavu-core
+          pip install feedparser edge-tts "moviepy<2" requests beautifulsoup4 google-genai telethon python-dotenv duckduckgo-search google-api-python-client google-auth-oauthlib groq Pillow PyYAML elevenlabs "numpy<2" soundfile
+      - name: Regression tests
+        run: python -m unittest discover -s automation/tests -p 'test_*.py'
+      - name: Install the production CPU narrator
+        run: |
+          pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+          python -c "import torch; assert callable(torch.jit.script)"
+          pip install -r requirements-quality.txt
+          python -m spacy download en_core_web_sm
+      - name: Render directed fixture with real narrator
+        env:
+          KOKORO_SHORT_VOICE: af_heart
+        run: |
+          python -m automation.tests.render_directed_preview out/directed-review --narrate
+          ffmpeg -v error -xerror -i out/directed-review/directed-preview-narrated.mp4 -f null -
+          ffprobe -v error -show_entries stream=codec_type,width,height,duration -of json out/directed-review/directed-preview-narrated.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: science-directed-no-publish-preview
+          path: |
+            out/directed-review/directed-preview-narrated.mp4
+            out/directed-review/script.txt
+            out/directed-review/manifest.json
+            automation/storage/visual_quality_report.json
+          retention-days: 3

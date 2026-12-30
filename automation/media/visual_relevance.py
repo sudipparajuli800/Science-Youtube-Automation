@@ -152,7 +152,7 @@ def is_visually_relevant(asset_path: str, description: str, strict: bool = False
         subject = re.sub(r'\*', '', visual_subject).strip()[:120]
         prompt = (
             f'The requested visible subject is "{subject}". '
-            f'This shot will be documentary background behind an explanatory schematic. '
+            f'This is a documentary shot, either shown directly or used to contextualize an explanatory schematic. '
             f'The accompanying narration is "{clean_desc}". '
             f'Does this image accurately show that visible subject and provide relevant context? '
             f'{strictness} Answer with exactly one word: YES or NO.'

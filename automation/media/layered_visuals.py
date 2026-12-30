@@ -13,11 +13,11 @@ def _fill(clip, size):
                        width=width, height=height)
 
 
-def render_explainer(scene, duration, size, word_offsets, start):
+def render_explainer(scene, duration, size, word_offsets, start, theme="dark"):
     context = scene.get('context_path')
     if not context or not os.path.isfile(context):
         path = render_animation(scene['animation'], duration, *size, scene.get('asset_path'),
-                                word_offsets=word_offsets, scene_start=start)
+                                word_offsets=word_offsets, scene_start=start, theme=theme)
         scene['rendered_asset_path'] = path
         return VideoFileClip(path).without_audio().set_duration(duration)
 

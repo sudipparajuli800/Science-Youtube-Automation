@@ -175,6 +175,9 @@ def fetch_pixabay_photos(query: str, count: int, dest_dir: str, base_filename: s
                 continue
             path = _download(src, dest_dir, f"{base_filename}_{i}_pixabay.jpg")
             if path:
+                with open(path+".source.json","w",encoding="utf8") as credit:
+                    json.dump({"provider":"Pixabay","creator":hit.get("user"),"url":hit.get("pageURL"),
+                               "license":"https://pixabay.com/service/license-summary/"},credit)
                 paths.append(path)
             if len(paths) >= count:
                 break
@@ -211,6 +214,9 @@ def fetch_pixabay_videos(query: str, count: int, dest_dir: str, base_filename: s
                 continue
             path = _download(src, dest_dir, f"{base_filename}_{i}_pixabay.mp4", min_bytes=20000, timeout=45)
             if path:
+                with open(path+".source.json","w",encoding="utf8") as credit:
+                    json.dump({"provider":"Pixabay","creator":hit.get("user"),"url":hit.get("pageURL"),
+                               "license":"https://pixabay.com/service/license-summary/"},credit)
                 paths.append(path)
             if len(paths) >= count:
                 break

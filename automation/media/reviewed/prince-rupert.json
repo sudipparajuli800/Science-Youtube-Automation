@@ -1,0 +1,63 @@
+{
+  "topic": "Prince Rupert’s Drop Detonation Shockwaves",
+  "title": "Why Is This Glass Drop So Strong and Fragile?",
+  "sources": [
+    "https://pubs.aip.org/aip/apl/article/109/23/231903/32394/On-the-extraordinary-strength-of-Prince-Rupert-s",
+    "https://www.purdue.edu/research/features/stories/a-hammer-cant-break-this-tadpole-shaped-glass/"
+  ],
+  "scenes": [
+    {
+      "narration": "This glass drop's head can withstand a hammer blow. Its tail is fragile.",
+      "scene_title": "Strong head. Fragile tail.",
+      "scene_label": "A STRANGE SIGHT",
+      "kind": "photo",
+      "file": "prince-rupert-drops.jpg",
+      "sha256": "2e5640215b226bd285e481baa4db962b9d918c85fa40186706cb78637dddf419",
+      "source": {
+        "provider": "Wikimedia Commons",
+        "creator": "Michael Grogan",
+        "license_label": "Public domain",
+        "license": "https://creativecommons.org/publicdomain/mark/1.0/",
+        "url": "https://commons.wikimedia.org/wiki/File:Prince_Ruperts_drops.jpg",
+        "photographic_evidence": true
+      }
+    },
+    {
+      "narration": "The outer glass cools faster, leaving the surface squeezed and the interior stretched.",
+      "scene_title": "Compression outside. Tension inside.",
+      "scene_label": "THE MECHANISM",
+      "kind": "diagram",
+      "art": "glass-stress"
+    },
+    {
+      "narration": "Polarized light makes the stress patterns visible.",
+      "scene_title": "Stress under polarized light",
+      "scene_label": "THE EVIDENCE",
+      "kind": "photo",
+      "file": "prince-polarized.jpg",
+      "sha256": "93c4251353176aae8e9020e81f390b44cb97621b774cb5dfa8e50d6c442e5a76",
+      "source": {
+        "provider": "Wikimedia Commons",
+        "creator": "ОльгаСебик",
+        "license_label": "CC BY-SA 4.0",
+        "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "url": "https://commons.wikimedia.org/wiki/File:Капли_принца_Руперта_в_поляризованном_свете.jpg",
+        "changes": "Resized and JPEG recompressed, adapted photo remains CC BY-SA 4.0",
+        "photographic_evidence": true
+      }
+    },
+    {
+      "narration": "A crack starting at the tail can race through the stressed interior, shattering the drop.",
+      "scene_title": "The tail releases the stress",
+      "scene_label": "THE ANSWER",
+      "kind": "diagram",
+      "art": "glass-crack"
+    }
+  ],
+  "thumbnail": {
+    "hook_phrase": "GLASS UNDER STRESS",
+    "supporting_fact": "Strong head, fragile tail",
+    "thumbnail_bg_query": "Prince Rupert glass drop",
+    "thumbnail_subject_query": "Prince Rupert glass drops"
+  }
+}

@@ -94,7 +94,7 @@ jobs:
         if: github.event.inputs.pipeline != 'comments' && github.event.schedule != '0 3 * * *'
         continue-on-error: true
         run: |
-          pip install 'torch>=2.6,<3' --index-url https://download.pytorch.org/whl/cpu
+          pip install 'torch==2.8.0' --index-url https://download.pytorch.org/whl/cpu
           pip install 'transformers>=4.45,<5'
 
       - name: Install local science narrator
@@ -102,9 +102,11 @@ jobs:
         continue-on-error: true
         run: |
           bash .github/scripts/install-system.sh ffmpeg espeak-ng
-          pip install 'torch>=2.6,<3' --index-url https://download.pytorch.org/whl/cpu
+          pip install 'torch==2.8.0' --index-url https://download.pytorch.org/whl/cpu
           pip install -r requirements-quality.txt
+          python -c "import torch; assert callable(torch.jit.script), 'Incompatible CPU Torch build'"
           python -m spacy download en_core_web_sm
+          python -c "import spacy; from kokoro import KPipeline; spacy.load('en_core_web_sm')"
 
       - name: Cache local narrator model
         if: (github.event.schedule == '15 1,12 * * *' || github.event.schedule == '15 12 * * 1,4') || (github.event_name == 'workflow_dispatch' && (github.event.inputs.pipeline == 'science' || github.event.inputs.pipeline == 'science_long'))
@@ -255,7 +257,8 @@ jobs:
           if-no-files-found: ignore
 
       - name: Commit State Changes
-        if: always()
+        # A no-upload run on a feature branch must never modify main or its ledger.
+        if: always() && github.ref == 'refs/heads/main' && github.event.inputs.is_test != 'true'
         run: |
           git config --local user.email "action@github.com"
           git config --local user.name "GitHub Action"

@@ -15,6 +15,9 @@ def check_visual_quality(manifest, is_test=False):
     animated = sum(s.get('asset_type') == 'animation' and engine_ready() and
                    bool(validate_animation(s.get('animation'), s.get('narration', ''), manifest.get('topic', '')))
                    for s in scenes)
+    from .reviewed_short import valid_reviewed_animation
+    authored = sum(valid_reviewed_animation(s, manifest.get("topic", "")) for s in scenes)
+    animated += authored
     moving = footage + animated
     cards = sum(s.get('visual_type') == 'explainer_card' for s in scenes)
     contextual = sum(
@@ -24,11 +27,21 @@ def check_visual_quality(manifest, is_test=False):
         (s.get('asset_type') == 'animation' and
          (s.get('animation') or {}).get('template') == 'photo' and bool(s.get('asset_path')))
         for s in scenes)
+    opening = scenes[0] if scenes else {}
+    provenance = opening.get('context_source') or opening.get('source') or {}
+    verified_source = (bool(provenance.get('photographic_evidence')) or
+                       all(provenance.get(field) for field in ('creator','url','license'))) and not provenance.get('generated')
+    opening_evidence = verified_source and (
+        (opening.get('asset_type') in ('image','video') and opening.get('visual_type') != 'explainer_card') or
+        bool(opening.get('context_path')) or
+        (opening.get('asset_type') == 'animation' and (opening.get('animation') or {}).get('template') == 'photo'
+         and bool(opening.get('asset_path'))))
+    directed = bool(manifest.get('directed_short'))
     enough_context = len(scenes) < 4 or contextual >= len(scenes) / 3
-    ready = bool(moving) and cards <= len(scenes) * .25 and enough_context
+    ready = bool(moving) and cards <= len(scenes) * .25 and enough_context and (not directed or opening_evidence)
     report = {'status': 'ready' if ready else 'held', 'scenes': len(scenes),
               'moving_scenes': moving, 'footage_scenes': footage, 'animation_scenes': animated,
-              'cards': cards, 'contextual_scenes': contextual,
+              'cards': cards, 'contextual_scenes': contextual, 'opening_evidence': bool(opening_evidence),
               'kie_key_configured': bool(os.getenv('KIE_API_KEY', '').strip()),
               'fal_key_configured': bool(os.getenv('FAL_KEY', '').strip()),
               'local_relevance_enabled': os.getenv('LOCAL_VISUAL_RELEVANCE', '').lower() == 'true'}
@@ -37,6 +50,8 @@ def check_visual_quality(manifest, is_test=False):
     path.write_text(json.dumps(report, indent=2), encoding='utf-8')
     print(f'[VisualQuality] {moving}/{len(scenes)} scenes contain footage or explanatory animation; {report["cards"]} cards.')
     if not ready and not is_test:
+        if directed and not opening_evidence:
+            raise VisualQualityHold('Directed Short has no verified real opening subject; refusing a fabricated hook.')
         if not enough_context:
             raise VisualQualityHold(
                 f'Only {contextual}/{len(scenes)} scenes contain contextual photos or video. '

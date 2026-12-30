@@ -34,14 +34,16 @@ class AssetOrchestrator:
 
     # ── Public API ─────────────────────────────────────────────────────────────
 
-    def fetch_all(self, scenes: List[Dict], topic: str, aspect_ratio: str = '16:9') -> dict:
+    def fetch_all(self, scenes: List[Dict], topic: str, aspect_ratio: str = '16:9', preserve_source: bool = False) -> dict:
         """
         Process all scenes and return the full job manifest dict with all 6 visual types.
         """
         self._used_assets.clear()
         self._verification_unavailable = False
+        self._light_portrait = aspect_ratio == "9:16" and preserve_source
+        self._directed_job = any(scene.get("scene_label") == "OBSERVATION" for scene in scenes)
         today = datetime.date.today().isoformat()
-        plan_hash = hashlib.sha256(json.dumps([scenes, self.video_generator.provider, self.video_generator.model, self.video_generator.limit, os.getenv("LOCAL_VISUAL_RELEVANCE", ""), "cpu-matching-v1", engine_ready(), "structured-context-v4"], sort_keys=True).encode()).hexdigest()
+        plan_hash = hashlib.sha256(json.dumps([scenes, self.video_generator.provider, self.video_generator.model, self.video_generator.limit, os.getenv("LOCAL_VISUAL_RELEVANCE", ""), "cpu-matching-v1", engine_ready(), "structured-context-v5", preserve_source], sort_keys=True).encode()).hexdigest()
 
         # ── Resume support: check for existing manifest ────────────────────────
         existing = self._find_existing_manifest(topic, today)
@@ -97,6 +99,8 @@ class AssetOrchestrator:
 
             scene_entry = {
                 "scene_idx": idx,
+                "scene_title": scene.get("scene_title"),
+                "scene_label": scene.get("scene_label"),
                 "visual_type": visual_type,
                 "asset_type": "none",
                 "asset_path": None,
@@ -115,19 +119,39 @@ class AssetOrchestrator:
                     visual_type == 'animation' and idx % 2 == 0 and stock_media.has_stock_api_keys()) is True
             }
 
+            if self._directed_job and (visual_type == 'image' or scene_entry['media_context']):
+                from .commons_photos import fetch_photos
+                candidates=fetch_photos(image_cue,MAX_RELEVANCE_CHECKS_PER_SCENE,job_dir,f'directed_{idx}')
+                image=self._pick_relevant_asset(candidates,narration,visual_subject=image_cue)
+                if image:
+                    with open(image+'.source.json',encoding='utf8') as credit:
+                        provenance=json.load(credit)
+                    if visual_type == 'image':
+                        scene_entry.update(asset_type='image',asset_path=image,source=provenance)
+                        manifest['scenes'].append(scene_entry)
+                        self._save_manifest(manifest)
+                        continue
+                    scene_entry['context_path']=image
+                    scene_entry['context_source']=provenance
+
             if visual_type == 'animation':
                 spec = validate_animation(scene.get('animation'), narration, topic)
                 if spec and engine_ready():
-                    if spec['template'] == 'photo':
+                    if spec['template'] == 'photo' and scene_entry.get('context_path'):
+                        scene_entry['asset_path']=scene_entry.pop('context_path')
+                    elif spec['template'] == 'photo':
                         photos = stock_media.fetch_real_photos(image_cue, 3, job_dir,
                             f'animation_{idx}', portrait=(aspect_ratio == '9:16'))
-                        photo = self._pick_relevant_asset(photos, narration)
+                        photo = self._pick_relevant_asset(photos, narration, visual_subject=image_cue)
                         if photo:
                             scene_entry['asset_path'] = photo
+                            if os.path.isfile(photo + '.source.json'):
+                                with open(photo + '.source.json', encoding='utf8') as credit:
+                                    scene_entry['context_source'] = json.load(credit)
                         else:
                             spec = None
                     if spec:
-                        if scene_entry['media_context'] and spec['template'] != 'photo':
+                        if scene_entry['media_context'] and spec['template'] != 'photo' and not scene_entry.get('context_path'):
                             # Bounded search. Context media must pass the same relevance gate.
                             paths = stock_media.fetch_real_videos(image_cue, 1, job_dir,
                                 f'context_{idx}', portrait=(aspect_ratio == '9:16'))
@@ -185,7 +209,7 @@ class AssetOrchestrator:
                     image_cue, MAX_RELEVANCE_CHECKS_PER_SCENE, job_dir, f"job_{job_id}_scene{idx}",
                     portrait=(aspect_ratio == "9:16"),
                 )
-                chosen_video = self._pick_relevant_asset(video_candidates, relevance_desc)
+                chosen_video = self._pick_relevant_asset(video_candidates, relevance_desc, visual_subject=image_cue)
                 if self._verification_unavailable:
                     self._use_explainer_card(scene_entry, topic, job_dir, aspect_ratio)
                     manifest["scenes"].append(scene_entry)
@@ -193,10 +217,13 @@ class AssetOrchestrator:
                     continue
                 if chosen_video:
                     asset_path = chosen_video
-                    if aspect_ratio == "9:16":
+                    if aspect_ratio == "9:16" and not preserve_source:
                         asset_path = self._crop_video_to_portrait(asset_path)
                     scene_entry["asset_type"] = "video"
                     scene_entry["asset_path"] = asset_path
+                    if os.path.isfile(chosen_video + ".source.json"):
+                        with open(chosen_video + ".source.json", encoding="utf8") as credit:
+                            scene_entry["source"] = json.load(credit)
                     stock_video_count += 1
                     manifest["scenes"].append(scene_entry)
                     self._save_manifest(manifest)
@@ -222,17 +249,18 @@ class AssetOrchestrator:
             paths = [] if self._verification_unavailable else stock_media.fetch_real_photos(
                 image_cue, MAX_RELEVANCE_CHECKS_PER_SCENE, job_dir,
                 f"job_{job_id}_scene{idx}", portrait=(aspect_ratio == "9:16"))
-            chosen_image = self._pick_relevant_asset(paths, relevance_desc)
+            chosen_image = self._pick_relevant_asset(paths, relevance_desc, visual_subject=image_cue)
             if not chosen_image and paths:
                 # Every fetched candidate failed the relevance check — generate one
                 # with AI from the actual narration instead of using a real photo we
                 # already determined doesn't match the script.
                 print(f"[AssetOrchestrator] Scene {idx}: none of {len(paths)} image candidate(s) passed the "
                       f"relevance check for '{relevance_desc[:60]}...' — no verified stock image available.")
-                chosen_image = self._generate_relevant_ai_image(relevance_desc, f"job_{job_id}_scene{idx}_ai")
+                if not self._directed_job:
+                    chosen_image = self._generate_relevant_ai_image(relevance_desc, f"job_{job_id}_scene{idx}_ai")
             if chosen_image:
                 asset_path = chosen_image
-                if aspect_ratio == "9:16":
+                if aspect_ratio == "9:16" and not preserve_source:
                     asset_path = self._crop_image_to_portrait(asset_path)
                 scene_entry["asset_type"] = "image"
                 scene_entry["asset_path"] = asset_path
@@ -260,7 +288,7 @@ class AssetOrchestrator:
     def repair_missing_visuals(self, manifest, planner):
         """Replace failed stock shots only with validated, narration-grounded diagrams."""
         missing = [scene for scene in manifest['scenes']
-                   if scene.get('visual_type') == 'explainer_card']
+                   if scene.get('visual_type') == 'explainer_card' and scene.get('narration')]
         if not missing or not engine_ready():
             return manifest
         plans = planner(manifest['topic'], [scene['narration'] for scene in missing])
@@ -365,12 +393,13 @@ class AssetOrchestrator:
         return True
 
     def _use_explainer_card(self, entry, topic, job_dir, aspect_ratio):
-        if entry.get('visual_type') in ('image', 'ai_video') and self._use_generated_video(entry, topic, aspect_ratio):
+        if not getattr(self, "_directed_job", False) and entry.get('visual_type') in ('image', 'ai_video') and self._use_generated_video(entry, topic, aspect_ratio):
             return
         from .explainer_card import create_explainer_card
         path = os.path.join(job_dir, f"scene_{entry['scene_idx']}_explainer.png")
         entry.update(visual_type='explainer_card', asset_type='image',
-                     asset_path=create_explainer_card(entry, topic, path, aspect_ratio == '9:16'),
+                     asset_path=create_explainer_card(entry, topic, path, aspect_ratio == '9:16',
+                                                     light=getattr(self, '_light_portrait', False)),
                      source={'provider': 'local script summary', 'photographic_evidence': False})
 
     def _generate_relevant_ai_image(self, description: str, base_filename: str) -> str | None:

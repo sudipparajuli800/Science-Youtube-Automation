@@ -58,7 +58,7 @@ class TTSEngine:
 
         return output_path, all_offsets, segment_durations
 
-    async def generate_audio(self, text: str, output_path: str, voice: str = None, rate: str = None, pitch: str = None, volume: str = None):
+    async def generate_audio(self, text: str, output_path: str, voice: str = None, rate: str = None, pitch: str = None, volume: str = None, directed: bool = False):
         text = text.strip()
         
         if not text:
@@ -85,7 +85,7 @@ class TTSEngine:
         if provider in ("kokoro", "kokoro-edge"):
             from .kokoro_tts import generate_audio
             try:
-                return await asyncio.to_thread(generate_audio, text, output_path)
+                return await asyncio.to_thread(generate_audio, text, output_path, directed=directed)
             except Exception as exc:
                 if provider == "kokoro":
                     raise
